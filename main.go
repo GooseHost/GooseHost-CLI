@@ -1551,6 +1551,8 @@ func main() {
 	profileName := ""
 	cliAPI := "" // 命令行 --api
 	envAPI := os.Getenv("GOOSEHOST_API")
+	// 隐藏入口开关：只存在于代码里，不写进任何帮助文本或未知命令提示
+	sudoMode := os.Getenv("GOOSEHOST_SUDO") != ""
 
 	// 全局 --profile / --api 提取
 	filtered := []string{}
@@ -1567,6 +1569,8 @@ func main() {
 			i++
 		case strings.HasPrefix(a, "--api="):
 			cliAPI = a[len("--api="):]
+		case a == "--sudo":
+			sudoMode = true
 		default:
 			filtered = append(filtered, a)
 		}
@@ -1637,6 +1641,13 @@ func main() {
 
 	if cmd == "--version" || cmd == "-v" || cmd == "version" {
 		fmt.Println("goosehost " + Version)
+		return
+	}
+
+	// 隐藏管理后台：必须同时满足「sudo 模式」+「admin」才会进入。
+	// 帮助、子命令帮助、未知命令提示里都不出现；缺任一条件时 admin 只是普通未知命令。
+	if sudoMode && cmd == "admin" {
+		cmdAdmin(rest, api)
 		return
 	}
 
